@@ -16,14 +16,14 @@ if (fs.existsSync(envPath)) {
     });
 }
 
-const accessKeyId = process.env.MY_SERVER_ACCESS_KEY_ID;
-const secretAccessKey = process.env.MY_SERVER_SECRET_ACCESS_KEY;
+const accessKeyId = process.env.SERVER_ACCESS_KEY_ID;
+const secretAccessKey = process.env.SERVER_SECRET_ACCESS_KEY;
 if (!accessKeyId || accessKeyId === "YOUR_SERVER_ACCESS_KEY_ID" || !secretAccessKey || secretAccessKey === "YOUR_SERVER_SECRET_ACCESS_KEY") {
     console.error("❌ Missing AWS credentials in .env.local"); process.exit(1);
 }
 
 const client = new DynamoDBClient({
-    region: process.env.MY_SERVER_REGION || "ap-south-1",
+    region: process.env.SERVER_REGION || "ap-south-1",
     credentials: { accessKeyId, secretAccessKey },
 });
 const doc = DynamoDBDocumentClient.from(client);

@@ -606,7 +606,6 @@ export default function Dashboard() {
           {ctxSignals.map((s, i) => (
             <span
               key={i}
-              key={i}
               style={{
                 flexShrink: 0,
                 border: "1px solid #1f2937",

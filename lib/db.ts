@@ -82,10 +82,10 @@ const mem = global.__omniMem!
 // ── Detect DynamoDB availability ───────────────────────────────────────────
 function dynEnabled(): boolean {
     return !!(
-        process.env.MY_SERVER_ACCESS_KEY_ID &&
-        process.env.MY_SERVER_ACCESS_KEY_ID !== "YOUR_SERVER_ACCESS_KEY_ID" &&
-        process.env.MY_SERVER_SECRET_ACCESS_KEY &&
-        process.env.MY_SERVER_SECRET_ACCESS_KEY !== "YOUR_SERVER_SECRET_ACCESS_KEY"
+        process.env.SERVER_ACCESS_KEY_ID &&
+        process.env.SERVER_ACCESS_KEY_ID !== "YOUR_SERVER_ACCESS_KEY_ID" &&
+        process.env.SERVER_SECRET_ACCESS_KEY &&
+        process.env.SERVER_SECRET_ACCESS_KEY !== "YOUR_SERVER_SECRET_ACCESS_KEY"
     )
 }
 

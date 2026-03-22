@@ -8,7 +8,7 @@ import {
 } from "@aws-sdk/client-dynamodb"
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb"
 
-const REGION = process.env.MY_SERVER_REGION ?? "ap-south-1"
+const REGION = process.env.SERVER_REGION ?? "ap-south-1"
 const ENDPOINT = process.env.DYNAMO_ENDPOINT  // set only for local DynamoDB
 
 function buildClient(): DynamoDBClient {
@@ -16,8 +16,8 @@ function buildClient(): DynamoDBClient {
         region: REGION,
         ...(ENDPOINT ? { endpoint: ENDPOINT } : {}),
         credentials: {
-            accessKeyId: process.env.MY_SERVER_ACCESS_KEY_ID ?? "",
-            secretAccessKey: process.env.MY_SERVER_SECRET_ACCESS_KEY ?? "",
+            accessKeyId: process.env.SERVER_ACCESS_KEY_ID ?? "",
+            secretAccessKey: process.env.SERVER_SECRET_ACCESS_KEY ?? "",
         },
     })
 }
