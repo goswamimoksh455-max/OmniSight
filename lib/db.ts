@@ -157,7 +157,6 @@ export async function getUserByEmail(email: string): Promise<StoreUser | null> {
         TableName: dyn.TABLES.users,
         FilterExpression: "email = :e",
         ExpressionAttributeValues: { ":e": email },
-        Limit: 1,
     }))
     const user = (res.Items?.[0] as StoreUser) ?? null
     if (user) { mem.users.set(user.userId, user); mem.byEmail.set(email, user.userId) }
@@ -184,7 +183,7 @@ export async function getInventory(userId: string): Promise<StoreItem[]> {
 export async function putItem(item: StoreItem): Promise<void> {
     const dyn = await getDyn()
     if (dyn) {
-        await dyn.dynamoDoc.send(new dyn.PutCommand({ TableName: dyn.TABLES.inventory, Item: item }))
+        await dyn.dynamoDoc.send(new dyn.PutCommand({ TableName: dyn.TABLES.inventory, Item: { ...item, ItemId: item.itemId } }))
     }
     const list = mem.inventory.get(item.userId) ?? []
     const idx  = list.findIndex(i => i.itemId === item.itemId)
@@ -213,7 +212,7 @@ export async function updateItem(
         try {
             const res = await dyn.dynamoDoc.send(new dyn.UpdateCommand({
                 TableName: dyn.TABLES.inventory,
-                Key: { userId, itemId },
+                Key: { userId, ItemId: itemId },
                 UpdateExpression:          `SET ${setExprs.join(", ")}`,
                 ExpressionAttributeNames:  names,
                 ExpressionAttributeValues: values,
@@ -247,7 +246,7 @@ export async function deleteItem(userId: string, itemId: string): Promise<void> 
     if (dyn) {
         await dyn.dynamoDoc.send(new dyn.DeleteCommand({
             TableName: dyn.TABLES.inventory,
-            Key: { userId, itemId },
+            Key: { userId, ItemId: itemId },
         }))
     }
     const list = mem.inventory.get(userId) ?? []
@@ -278,7 +277,7 @@ export async function seedUserInventory(userId: string): Promise<void> {
     const dyn = await getDyn()
     if (dyn) {
         await Promise.all(items.map(item =>
-            dyn.dynamoDoc.send(new dyn.PutCommand({ TableName: dyn.TABLES.inventory, Item: item }))
+            dyn.dynamoDoc.send(new dyn.PutCommand({ TableName: dyn.TABLES.inventory, Item: { ...item, ItemId: item.itemId } }))
         ))
     }
     mem.inventory.set(userId, items)
@@ -292,7 +291,7 @@ export async function seedUserInventory(userId: string): Promise<void> {
 export async function recordSale(sale: StoreSale): Promise<void> {
     const dyn = await getDyn()
     if (dyn) {
-        await dyn.dynamoDoc.send(new dyn.PutCommand({ TableName: dyn.TABLES.sales, Item: sale }))
+        await dyn.dynamoDoc.send(new dyn.PutCommand({ TableName: dyn.TABLES.sales, Item: { ...sale, SaleId: sale.saleId } }))
     }
     const list = mem.sales.get(sale.userId) ?? []
     list.push(sale)

@@ -95,8 +95,8 @@ export async function ensureTables(): Promise<void> {
     if (global.__dynamoReady) return
     await Promise.all([
         createTableIfNeeded(TABLES.users,     "userId"),
-        createTableIfNeeded(TABLES.inventory, "userId", "itemId"),
-        createTableIfNeeded(TABLES.sales,     "userId", "saleId"),
+        createTableIfNeeded(TABLES.inventory, "userId", "ItemId"),
+        createTableIfNeeded(TABLES.sales,     "userId", "SaleId"),
     ])
     global.__dynamoReady = true
 }
