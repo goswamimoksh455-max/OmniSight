@@ -8,7 +8,7 @@ import {
 } from "@aws-sdk/client-dynamodb"
 import { DynamoDBDocumentClient } from "@aws-sdk/lib-dynamodb"
 
-const REGION  = process.env.AWS_REGION       ?? "ap-south-1"
+const REGION = process.env.MY_SERVER_REGION ?? "ap-south-1"
 const ENDPOINT = process.env.DYNAMO_ENDPOINT  // set only for local DynamoDB
 
 function buildClient(): DynamoDBClient {
@@ -16,8 +16,8 @@ function buildClient(): DynamoDBClient {
         region: REGION,
         ...(ENDPOINT ? { endpoint: ENDPOINT } : {}),
         credentials: {
-            accessKeyId:     process.env.AWS_ACCESS_KEY_ID     ?? "",
-            secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY ?? "",
+            accessKeyId: process.env.MY_SERVER_ACCESS_KEY_ID ?? "",
+            secretAccessKey: process.env.MY_SERVER_SECRET_ACCESS_KEY ?? "",
         },
     })
 }
@@ -35,20 +35,20 @@ declare global {
 if (!global.__dynamoClient) {
     global.__dynamoClient = buildClient()
     global.__dynamoDoc = DynamoDBDocumentClient.from(global.__dynamoClient, {
-        marshallOptions:   { removeUndefinedValues: true, convertEmptyValues: true },
+        marshallOptions: { removeUndefinedValues: true, convertEmptyValues: true },
         unmarshallOptions: { wrapNumbers: false },
     })
     global.__dynamoReady = false
 }
 
-export const dynamo    = global.__dynamoClient!
+export const dynamo = global.__dynamoClient!
 export const dynamoDoc = global.__dynamoDoc!
 
 // ── Table names (configurable via env) ────────────────────────────────────
 export const TABLES = {
-    users:     process.env.DYNAMO_TABLE_USERS     ?? "omnisight_users",
+    users: process.env.DYNAMO_TABLE_USERS ?? "omnisight_users",
     inventory: process.env.DYNAMO_TABLE_INVENTORY ?? "omnisight_inventory",
-    sales:     process.env.DYNAMO_TABLE_SALES     ?? "omnisight_sales",
+    sales: process.env.DYNAMO_TABLE_SALES ?? "omnisight_sales",
 } as const
 
 // ── Ensure all tables exist (idempotent) ──────────────────────────────────
@@ -59,25 +59,25 @@ async function createTableIfNeeded(
 ): Promise<void> {
     const keySchema = sk
         ? [
-              { AttributeName: pk, KeyType: "HASH" },
-              { AttributeName: sk, KeyType: "RANGE" },
-          ]
+            { AttributeName: pk, KeyType: "HASH" },
+            { AttributeName: sk, KeyType: "RANGE" },
+        ]
         : [{ AttributeName: pk, KeyType: "HASH" }]
 
     const attrDefs = sk
         ? [
-              { AttributeName: pk, AttributeType: "S" },
-              { AttributeName: sk, AttributeType: "S" },
-          ]
+            { AttributeName: pk, AttributeType: "S" },
+            { AttributeName: sk, AttributeType: "S" },
+        ]
         : [{ AttributeName: pk, AttributeType: "S" }]
 
     try {
         await dynamo.send(
             new CreateTableCommand({
-                TableName:            name,
-                KeySchema:            keySchema as any,
+                TableName: name,
+                KeySchema: keySchema as any,
                 AttributeDefinitions: attrDefs as any,
-                BillingMode:          "PAY_PER_REQUEST",
+                BillingMode: "PAY_PER_REQUEST",
             })
         )
         console.log(`[DynamoDB] Created table: ${name}`)
@@ -94,9 +94,9 @@ async function createTableIfNeeded(
 export async function ensureTables(): Promise<void> {
     if (global.__dynamoReady) return
     await Promise.all([
-        createTableIfNeeded(TABLES.users,     "userId"),
+        createTableIfNeeded(TABLES.users, "userId"),
         createTableIfNeeded(TABLES.inventory, "userId", "ItemId"),
-        createTableIfNeeded(TABLES.sales,     "userId", "SaleId"),
+        createTableIfNeeded(TABLES.sales, "userId", "SaleId"),
     ])
     global.__dynamoReady = true
 }

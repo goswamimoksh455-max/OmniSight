@@ -1,6 +1,6 @@
 // lib/db.ts
 // Dual-mode data access layer:
-//   - DynamoDB when AWS_ACCESS_KEY_ID is configured + @aws-sdk is installed
+//   - DynamoDB when SERVER_ACCESS_KEY_ID is configured + @aws-sdk is installed
 //   - In-memory fallback otherwise (zero config, perfect for local dev/demo)
 
 import { inventory as seedInventory, competitors as seedCompetitors } from "./data"
@@ -8,48 +8,48 @@ import crypto from "crypto"
 
 // ── Types ──────────────────────────────────────────────────────────────────
 export interface StoreUser {
-    userId:        string
-    email:         string
-    passwordHash:  string
-    storeName:     string
+    userId: string
+    email: string
+    passwordHash: string
+    storeName: string
     storeLocation: string
-    storeSqft:     string
-    storeType:     string
-    lat:           number
-    lon:           number
-    createdAt:     string
+    storeSqft: string
+    storeType: string
+    lat: number
+    lon: number
+    createdAt: string
 }
 
 export interface StoreItem {
-    userId:             string
-    itemId:             string
-    name:               string
-    category:           string
-    sku:                string
-    currentStock:       number
-    minStock:           number
-    maxStock:           number
-    costPrice:          number
-    sellingPrice:       number
+    userId: string
+    itemId: string
+    name: string
+    category: string
+    sku: string
+    currentStock: number
+    minStock: number
+    maxStock: number
+    costPrice: number
+    sellingPrice: number
     dailySalesVelocity: number
-    weeklyTrend:        "up" | "down" | "stable"
-    supplier:           string
-    lastRestocked:      string
-    createdAt:          string
-    updatedAt:          string
+    weeklyTrend: "up" | "down" | "stable"
+    supplier: string
+    lastRestocked: string
+    createdAt: string
+    updatedAt: string
 }
 
 export interface StoreSale {
-    userId:       string
-    saleId:       string
-    itemId:       string
-    itemName:     string
-    quantity:     number
+    userId: string
+    saleId: string
+    itemId: string
+    itemName: string
+    quantity: number
     sellingPrice: number
-    costPrice:    number
-    revenue:      number
-    profit:       number
-    soldAt:       string
+    costPrice: number
+    revenue: number
+    profit: number
+    soldAt: string
 }
 
 export function daysOfSupply(item: StoreItem): number {
@@ -63,18 +63,18 @@ export function daysOfSupply(item: StoreItem): number {
 declare global {
     // eslint-disable-next-line no-var
     var __omniMem: {
-        users:     Map<string, StoreUser>
-        byEmail:   Map<string, string>          // email → userId
+        users: Map<string, StoreUser>
+        byEmail: Map<string, string>          // email → userId
         inventory: Map<string, StoreItem[]>     // userId → items
-        sales:     Map<string, StoreSale[]>     // userId → sales
+        sales: Map<string, StoreSale[]>     // userId → sales
     } | undefined
 }
 if (!global.__omniMem) {
     global.__omniMem = {
-        users:     new Map(),
-        byEmail:   new Map(),
+        users: new Map(),
+        byEmail: new Map(),
         inventory: new Map(),
-        sales:     new Map(),
+        sales: new Map(),
     }
 }
 const mem = global.__omniMem!
@@ -82,10 +82,10 @@ const mem = global.__omniMem!
 // ── Detect DynamoDB availability ───────────────────────────────────────────
 function dynEnabled(): boolean {
     return !!(
-        process.env.AWS_ACCESS_KEY_ID &&
-        process.env.AWS_ACCESS_KEY_ID !== "YOUR_AWS_ACCESS_KEY_ID" &&
-        process.env.AWS_SECRET_ACCESS_KEY &&
-        process.env.AWS_SECRET_ACCESS_KEY !== "YOUR_AWS_SECRET_ACCESS_KEY"
+        process.env.MY_SERVER_ACCESS_KEY_ID &&
+        process.env.MY_SERVER_ACCESS_KEY_ID !== "YOUR_SERVER_ACCESS_KEY_ID" &&
+        process.env.MY_SERVER_SECRET_ACCESS_KEY &&
+        process.env.MY_SERVER_SECRET_ACCESS_KEY !== "YOUR_SERVER_SECRET_ACCESS_KEY"
     )
 }
 
@@ -186,7 +186,7 @@ export async function putItem(item: StoreItem): Promise<void> {
         await dyn.dynamoDoc.send(new dyn.PutCommand({ TableName: dyn.TABLES.inventory, Item: { ...item, ItemId: item.itemId } }))
     }
     const list = mem.inventory.get(item.userId) ?? []
-    const idx  = list.findIndex(i => i.itemId === item.itemId)
+    const idx = list.findIndex(i => i.itemId === item.itemId)
     if (idx >= 0) list[idx] = item; else list.push(item)
     mem.inventory.set(item.userId, list)
 }
@@ -201,9 +201,9 @@ export async function updateItem(
 
     const dyn = await getDyn()
     if (dyn) {
-        const setExprs:  string[] = []
-        const names:  Record<string, string> = {}
-        const values: Record<string, any>    = {}
+        const setExprs: string[] = []
+        const names: Record<string, string> = {}
+        const values: Record<string, any> = {}
         for (const [k, v] of Object.entries(updates)) {
             setExprs.push(`#f${k} = :${k}`)
             names[`#f${k}`] = k
@@ -213,16 +213,16 @@ export async function updateItem(
             const res = await dyn.dynamoDoc.send(new dyn.UpdateCommand({
                 TableName: dyn.TABLES.inventory,
                 Key: { userId, ItemId: itemId },
-                UpdateExpression:          `SET ${setExprs.join(", ")}`,
-                ExpressionAttributeNames:  names,
+                UpdateExpression: `SET ${setExprs.join(", ")}`,
+                ExpressionAttributeNames: names,
                 ExpressionAttributeValues: values,
-                ReturnValues:              "ALL_NEW",
-                ConditionExpression:       "attribute_exists(userId)",
+                ReturnValues: "ALL_NEW",
+                ConditionExpression: "attribute_exists(userId)",
             }))
             const updated = res.Attributes as StoreItem
             // Sync to memory
             const list = mem.inventory.get(userId) ?? []
-            const idx  = list.findIndex(i => i.itemId === itemId)
+            const idx = list.findIndex(i => i.itemId === itemId)
             if (idx >= 0) list[idx] = updated
             mem.inventory.set(userId, list)
             return updated
@@ -234,7 +234,7 @@ export async function updateItem(
 
     // In-memory update
     const list = mem.inventory.get(userId) ?? []
-    const idx  = list.findIndex(i => i.itemId === itemId)
+    const idx = list.findIndex(i => i.itemId === itemId)
     if (idx < 0) return null
     list[idx] = { ...list[idx], ...updates }
     mem.inventory.set(userId, list)
@@ -254,24 +254,24 @@ export async function deleteItem(userId: string, itemId: string): Promise<void> 
 }
 
 export async function seedUserInventory(userId: string): Promise<void> {
-    const now   = new Date().toISOString()
+    const now = new Date().toISOString()
     const items: StoreItem[] = seedInventory.map(s => ({
         userId,
-        itemId:             s.id,
-        name:               s.name,
-        category:           s.category,
-        sku:                s.id,
-        currentStock:       s.currentStock,
-        minStock:           Math.ceil(s.dailySalesVelocity * 2),
-        maxStock:           s.maxStock,
-        costPrice:          Math.round(s.basePrice * (1 - s.margin)),
-        sellingPrice:       s.currentPrice,
+        itemId: s.id,
+        name: s.name,
+        category: s.category,
+        sku: s.id,
+        currentStock: s.currentStock,
+        minStock: Math.ceil(s.dailySalesVelocity * 2),
+        maxStock: s.maxStock,
+        costPrice: Math.round(s.basePrice * (1 - s.margin)),
+        sellingPrice: s.currentPrice,
         dailySalesVelocity: s.dailySalesVelocity,
-        weeklyTrend:        s.weeklyTrend,
-        supplier:           s.supplier,
-        lastRestocked:      s.lastRestocked,
-        createdAt:          now,
-        updatedAt:          now,
+        weeklyTrend: s.weeklyTrend,
+        supplier: s.supplier,
+        lastRestocked: s.lastRestocked,
+        createdAt: now,
+        updatedAt: now,
     }))
 
     const dyn = await getDyn()
